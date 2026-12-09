@@ -1,0 +1,11 @@
+---
+
+scenario:
+  name: node_exporter
+  test_sequence:
+    - destroy
+    - create
+    - converge
+    - idempotence
+    - verify
+    - destroy

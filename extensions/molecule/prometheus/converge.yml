@@ -1,0 +1,13 @@
+---
+
+# Service roles read docker_path and the other docker role defaults, so docker runs in the same play.
+# The default scrape jobs read the node_exporter and alertmanager ports; verify expects their targets up.
+- name: converge
+  hosts: molecule
+  gather_facts: true
+
+  roles:
+    - role: flyoverhead.docker.docker
+    - role: flyoverhead.docker.node_exporter
+    - role: flyoverhead.docker.alertmanager
+    - role: flyoverhead.docker.prometheus

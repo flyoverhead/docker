@@ -1,0 +1,58 @@
+---
+
+- name: verify
+  hosts: molecule
+  gather_facts: false
+
+  tasks:
+
+    - name: verify | role defaults
+      ansible.builtin.include_vars:
+        file: '{{ lookup("env", "MOLECULE_PROJECT_DIRECTORY") }}/roles/pihole/defaults/main.yml'
+        name: pihole_verify_defaults
+
+    # pi.hole is answered by Pi-hole itself, so no upstream is needed
+    - name: verify | resolve pi.hole
+      ansible.builtin.script:
+        cmd: ../utils/files/dns_query.py 127.0.0.1 53 pi.hole
+        executable: python3
+      register: pihole_verify_query
+      changed_when: false
+      until: pihole_verify_query.stdout is search('rcode=0 answers=[1-9]')
+      retries: 20
+      delay: 3
+
+    - name: verify | web interface
+      ansible.builtin.uri:
+        url: http://127.0.0.1:{{ pihole_verify_defaults.pihole_service_config.web_port }}/admin/
+      register: pihole_verify_web
+      until: pihole_verify_web.status == 200
+      retries: 10
+      delay: 3
+
+    - name: verify | gravity list counts
+      become: true
+      ansible.builtin.command:
+        cmd: >-
+          docker exec pihole pihole-FTL sqlite3 /etc/pihole/gravity.db
+          "SELECT (SELECT COUNT(*) FROM domainlist WHERE type=3) || ' ' ||
+          (SELECT COUNT(*) FROM domainlist WHERE type=2) || ' ' || (SELECT COUNT(*) FROM adlist)"
+      register: pihole_verify_counts
+      changed_when: false
+
+    # adlist holds the image's default list on top of the role's own
+    - name: verify | lists match the role files
+      vars:
+        pihole_verify_files: '{{ lookup("env", "MOLECULE_PROJECT_DIRECTORY") }}/roles/pihole/files'
+      ansible.builtin.assert:
+        that:
+          - pihole_verify_counts.stdout.split() | map('int') | list == [
+            lookup('file', pihole_verify_files ~ '/domain_black.list') | split | length,
+            lookup('file', pihole_verify_files ~ '/domain_white.list') | split | length,
+            (lookup('file', pihole_verify_files ~ '/adlist.list') | split | length) + 1]
+
+    - name: verify | container stable
+      ansible.builtin.include_tasks:
+        file: ../utils/tasks/container_stable.yml
+      vars:
+        molecule_verify_container: pihole

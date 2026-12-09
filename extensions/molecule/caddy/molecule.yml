@@ -1,0 +1,11 @@
+---
+
+scenario:
+  name: caddy
+  test_sequence:
+    - destroy
+    - create
+    - converge
+    - idempotence
+    - verify
+    - destroy

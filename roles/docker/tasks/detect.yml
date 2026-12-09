@@ -1,5 +1,12 @@
 ---
 
+# package_facts needs python3-apt, which minimal Debian and Ubuntu images lack
+- name: detect | python3-apt
+  become: true
+  ansible.builtin.apt:
+    name: python3-apt
+    state: present
+
 - name: detect | package facts
   ansible.builtin.package_facts:
 

@@ -1,0 +1,15 @@
+---
+
+# A crash-looping container can answer between restarts, so verify also requires zero restarts.
+- name: verify | container state
+  become: true
+  ansible.builtin.command:
+    cmd: docker inspect --format '{{ "{{" }}.State.Status{{ "}}" }} {{ "{{" }}.RestartCount{{ "}}" }}' {{ molecule_verify_container }}
+  register: molecule_verify_container_state
+  changed_when: false
+
+- name: verify | container is running without restarts
+  ansible.builtin.assert:
+    that:
+      - molecule_verify_container_state.stdout == 'running 0'
+    fail_msg: '{{ molecule_verify_container }}: {{ molecule_verify_container_state.stdout }}'

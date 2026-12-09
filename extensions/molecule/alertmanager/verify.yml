@@ -1,0 +1,39 @@
+---
+
+- name: verify
+  hosts: molecule
+  gather_facts: false
+
+  tasks:
+
+    - name: verify | role defaults
+      ansible.builtin.include_vars:
+        file: '{{ lookup("env", "MOLECULE_PROJECT_DIRECTORY") }}/roles/alertmanager/defaults/main.yml'
+        name: alertmanager_verify_defaults
+
+    - name: verify | ready
+      ansible.builtin.uri:
+        url: http://127.0.0.1:{{ alertmanager_verify_defaults.alertmanager_service_config.listening_port }}/-/ready
+      register: alertmanager_verify_ready
+      until: alertmanager_verify_ready.status == 200
+      retries: 10
+      delay: 3
+
+    - name: verify | status
+      ansible.builtin.uri:
+        url: http://127.0.0.1:{{ alertmanager_verify_defaults.alertmanager_service_config.listening_port }}/api/v2/status
+        return_content: true
+      register: alertmanager_verify_status
+
+    - name: verify | assert
+      ansible.builtin.assert:
+        that:
+          - alertmanager_verify_status.json.config.original is search('telegram_configs')
+          - alertmanager_verify_status.json.versionInfo.version
+            == alertmanager_verify_defaults.alertmanager_docker_config.tag | regex_replace('^v', '')
+
+    - name: verify | container stable
+      ansible.builtin.include_tasks:
+        file: ../utils/tasks/container_stable.yml
+      vars:
+        molecule_verify_container: alertmanager

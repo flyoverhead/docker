@@ -1,0 +1,43 @@
+---
+
+- name: verify
+  hosts: molecule
+  gather_facts: false
+
+  tasks:
+
+    - name: verify | role defaults
+      ansible.builtin.include_vars:
+        file: '{{ lookup("env", "MOLECULE_PROJECT_DIRECTORY") }}/roles/grafana/defaults/main.yml'
+        name: grafana_verify_defaults
+
+    - name: verify | health
+      ansible.builtin.uri:
+        url: http://127.0.0.1:{{ grafana_verify_defaults.grafana_service_config.listening_port }}/api/health
+        return_content: true
+      register: grafana_verify_health
+      until: grafana_verify_health.status == 200
+      retries: 20
+      delay: 3
+
+    - name: verify | datasources
+      ansible.builtin.uri:
+        url: http://127.0.0.1:{{ grafana_verify_defaults.grafana_service_config.listening_port }}/api/datasources
+        url_username: '{{ grafana_verify_defaults.grafana_service_config.admin_username }}'
+        url_password: '{{ grafana_verify_defaults.grafana_service_config.admin_password }}'
+        force_basic_auth: true
+        return_content: true
+      register: grafana_verify_datasources
+
+    - name: verify | assert
+      ansible.builtin.assert:
+        that:
+          - grafana_verify_health.json.database == 'ok'
+          - grafana_verify_health.json.version == grafana_verify_defaults.grafana_docker_config.tag
+          - grafana_verify_defaults.grafana_source.name in (grafana_verify_datasources.json | map(attribute='name'))
+
+    - name: verify | container stable
+      ansible.builtin.include_tasks:
+        file: ../utils/tasks/container_stable.yml
+      vars:
+        molecule_verify_container: grafana

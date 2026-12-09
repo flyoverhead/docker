@@ -1,0 +1,45 @@
+---
+
+- name: verify
+  hosts: molecule
+  gather_facts: false
+
+  tasks:
+
+    - name: verify | https listener
+      ansible.builtin.wait_for:
+        host: '{{ caddy_service_config.https_bind }}'
+        port: '{{ caddy_service_config.https_port }}'
+        timeout: 30
+
+    - name: verify | http redirects to https
+      ansible.builtin.uri:
+        url: http://127.0.0.1:{{ caddy_service_config.http_port }}/
+        headers:
+          Host: '{{ caddy_service_config.domain }}'
+        follow_redirects: none
+        status_code: [301]
+      register: caddy_verify_http
+      until: caddy_verify_http.status == 301
+      retries: 10
+      delay: 3
+
+    # The https site itself needs a certificate, which ACME cannot issue for molecule.test
+    - name: verify | site content in the container
+      become: true
+      ansible.builtin.command:
+        cmd: docker exec caddy cat /srv/index.html
+      register: caddy_verify_index
+      changed_when: false
+
+    - name: verify | assert
+      ansible.builtin.assert:
+        that:
+          - caddy_verify_http.location == 'https://' ~ caddy_service_config.domain ~ '/'
+          - caddy_verify_index.stdout is search('<title>' ~ caddy_service_config.site_title ~ '</title>')
+
+    - name: verify | container stable
+      ansible.builtin.include_tasks:
+        file: ../utils/tasks/container_stable.yml
+      vars:
+        molecule_verify_container: caddy

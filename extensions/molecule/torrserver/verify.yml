@@ -1,0 +1,32 @@
+---
+
+- name: verify
+  hosts: molecule
+  gather_facts: false
+
+  tasks:
+
+    - name: verify | role defaults
+      ansible.builtin.include_vars:
+        file: '{{ lookup("env", "MOLECULE_PROJECT_DIRECTORY") }}/roles/torrserver/defaults/main.yml'
+        name: torrserver_verify_defaults
+
+    - name: verify | echo
+      ansible.builtin.uri:
+        url: http://127.0.0.1:{{ torrserver_verify_defaults.torrserver_service_config.listening_port }}/echo
+        return_content: true
+      register: torrserver_verify_echo
+      until: torrserver_verify_echo.status == 200
+      retries: 10
+      delay: 3
+
+    - name: verify | assert
+      ansible.builtin.assert:
+        that:
+          - torrserver_verify_echo.content is search(torrserver_verify_defaults.torrserver_docker_config.tag)
+
+    - name: verify | container stable
+      ansible.builtin.include_tasks:
+        file: ../utils/tasks/container_stable.yml
+      vars:
+        molecule_verify_container: torrserver

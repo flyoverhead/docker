@@ -2,6 +2,39 @@
 
 All notable changes to `flyoverhead.docker`.
 
+## 2026-12-09
+
+### Added
+
+- Molecule scenarios for every role (`extensions/molecule/`), run in GitHub
+  Actions: `docker` on Debian 12, Debian 13 and Ubuntu 24.04, each service role
+  on Debian 13 with a real Docker engine inside the test container. Verify
+  checks that each service answers. `task molecule -- <scenario> [distro]`
+  runs them locally with only Docker. `extensions/` and `.github/` are excluded
+  from the built collection.
+- Ubuntu 24.04 (noble) in every role's `meta/main.yml` platforms and the
+  README, now that the `docker` scenario passes on it.
+
+### Fixed
+
+- **docker**: the role failed on hosts without `python3-apt` (minimal Debian
+  and Ubuntu images): `package_facts` needs it. The detect step now installs
+  it first.
+- **pihole**: every run wiped and re-added the block and allow lists and
+  rebuilt gravity. Since ansible-core 2.19 the expected list sizes render as
+  integers and never equalled sqlite3's string output; they are compared as
+  strings now.
+- **dnscrypt**: with `quad_servers: true` (the default) a fresh install
+  crash-looped: `https://www.quad9.net/quad9-resolvers.md` returns 404 and there
+  is no cached copy to fall back on. The source now uses
+  `https://quad9.net/dnscrypt/quad9-resolvers.md`, as upstream's example
+  configuration does, with Quad9's GitHub copy as a second URL.
+
+### Removed
+
+- The Vagrant harness (`Vagrantfile`, `tests/`, `task deploy`/`provision`/
+  `destroy`): the molecule scenarios replace it.
+
 ## 2.8.1
 
 ### Fixed
