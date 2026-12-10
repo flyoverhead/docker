@@ -2,7 +2,18 @@
 
 All notable changes to `flyoverhead.docker`.
 
-## 2026-12-10
+## 2.9.0 - 2026-12-10
+
+### Added
+
+- Molecule scenarios for every role (`extensions/molecule/`), run in GitHub
+  Actions: `docker` on Debian 12, Debian 13 and Ubuntu 24.04, each service role
+  on Debian 13 with a real Docker engine inside the test container. Verify
+  checks that each service answers. `task molecule -- <scenario> [distro]`
+  runs them locally with only Docker. `extensions/` and `.github/` are excluded
+  from the built collection.
+- Ubuntu 24.04 (noble) in every role's `meta/main.yml` platforms and the
+  README, now that the `docker` scenario passes on it.
 
 ### Fixed
 
@@ -17,21 +28,6 @@ All notable changes to `flyoverhead.docker`.
 
 Inventories that override `alertmanager_receivers_config` or
 `singbox_server_config` replace these defaults whole and are not affected.
-
-## 2026-12-09
-
-### Added
-
-- Molecule scenarios for every role (`extensions/molecule/`), run in GitHub
-  Actions: `docker` on Debian 12, Debian 13 and Ubuntu 24.04, each service role
-  on Debian 13 with a real Docker engine inside the test container. Verify
-  checks that each service answers. `task molecule -- <scenario> [distro]`
-  runs them locally with only Docker. `extensions/` and `.github/` are excluded
-  from the built collection.
-- Ubuntu 24.04 (noble) in every role's `meta/main.yml` platforms and the
-  README, now that the `docker` scenario passes on it.
-
-### Fixed
 
 - **docker**: the role failed on hosts without `python3-apt` (minimal Debian
   and Ubuntu images): `package_facts` needs it. The detect step now installs
