@@ -32,6 +32,31 @@
           - alertmanager_verify_status.json.versionInfo.version
             == alertmanager_verify_defaults.alertmanager_docker_config.tag | regex_replace('^v', '')
 
+    # group_vars configures a Telegram receiver, so the running config never shows the defaults
+    - name: verify | default receivers
+      block:
+
+        - name: verify | render the config with the default receivers
+          ansible.builtin.template:
+            src: '{{ lookup("env", "MOLECULE_PROJECT_DIRECTORY") }}/roles/alertmanager/templates/alertmanager.yml.j2'
+            dest: /tmp/alertmanager-defaults.yml
+            mode: '0644'
+            lstrip_blocks: true
+          vars:
+            alertmanager_global_config: '{{ alertmanager_verify_defaults.alertmanager_global_config }}'
+            alertmanager_route_config: '{{ alertmanager_verify_defaults.alertmanager_route_config }}'
+            alertmanager_receivers_config: '{{ alertmanager_verify_defaults.alertmanager_receivers_config }}'
+
+        - name: verify | copy it into the container
+          ansible.builtin.command:
+            cmd: docker cp /tmp/alertmanager-defaults.yml alertmanager:/tmp/alertmanager-defaults.yml
+          changed_when: false
+
+        - name: verify | amtool accepts it
+          ansible.builtin.command:
+            cmd: docker exec alertmanager amtool check-config /tmp/alertmanager-defaults.yml
+          changed_when: false
+
     - name: verify | container stable
       ansible.builtin.include_tasks:
         file: ../utils/tasks/container_stable.yml

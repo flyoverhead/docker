@@ -40,12 +40,6 @@ alertmanager_route_config:
     - alertname
   receiver: telegram
 
+# Sends nothing until the receiver gets telegram_configs: see the README example.
 alertmanager_receivers_config:
   - name: telegram
-    telegram_configs:
-      - send_resolved: true
-        api_url: https://api.telegram.org
-        bot_token: ''
-        chat_id: ''
-        message: '{% raw %}{{ template "telegram.custom.message" . }}{% endraw %}'
-        parse_mode: Markdown

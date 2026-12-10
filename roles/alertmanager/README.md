@@ -18,7 +18,7 @@ role ships `telegram.tmpl` and `slack.tmpl`; add your own alongside them.
 | `alertmanager_command` | Service start options | Definition example in [defaults/main.yml](defaults/main.yml) |
 | `alertmanager_global_config` | Global configuration parameters | `Example below` |
 | `alertmanager_route_config` | Route configuration parameters | `Example below` |
-| `alertmanager_receivers_config` | Receivers configuration parameters | `Example below` |
+| `alertmanager_receivers_config` | Receivers configuration parameters | `telegram` receiver that sends nothing; example below |
 
 Silences and the notification log are persisted to
 `<alertmanager_docker_config.path>/data`, owned by

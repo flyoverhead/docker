@@ -33,7 +33,9 @@ singbox_server_config:
   # private_key: ''
   # public_key: ''
   dns:
-    servers: []
+    servers:
+      - type: local
+        tag: local
       # - tag: dns-local
       #   address: local
       #   detour: out-direct
@@ -68,9 +70,9 @@ singbox_server_config:
     #       allowed_ips:
     #         - 192.168.1.0/24
     #       persistent_keepalive_interval: 25
-  outbounds: []
-    # - type: direct
-    #   tag: out-direct
+  outbounds:
+    - type: direct
+      tag: out-direct
   route:
     rules: []
       # - inbound: proxy
