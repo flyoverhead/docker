@@ -1,0 +1,51 @@
+---
+
+- name: verify
+  hosts: molecule
+  gather_facts: false
+  become: true
+
+  tasks:
+
+    - name: verify | role defaults
+      ansible.builtin.include_vars:
+        file: '{{ lookup("env", "MOLECULE_PROJECT_DIRECTORY") }}/roles/docker/defaults/main.yml'
+        name: docker_verify_defaults
+
+    - name: verify | daemon.json
+      ansible.builtin.slurp:
+        src: /etc/docker/daemon.json
+      register: docker_verify_daemon
+
+    - name: verify | service facts
+      ansible.builtin.service_facts:
+
+    - name: verify | docker info
+      ansible.builtin.command:
+        cmd: docker info --format json
+      register: docker_verify_info
+      changed_when: false
+
+    - name: verify | compose version
+      ansible.builtin.command:
+        cmd: docker compose version --short
+      register: docker_verify_compose
+      changed_when: false
+
+    - name: verify | docker group
+      ansible.builtin.getent:
+        database: group
+        key: docker
+
+    - name: verify | assert
+      vars:
+        docker_verify: '{{ docker_verify_info.stdout | from_json }}'
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['docker.service'].state == 'running'
+          - docker_verify.Driver in ['overlay2', 'overlayfs']
+          - docker_verify.LoggingDriver == 'json-file'
+          - (docker_verify_daemon.content | b64decode | from_json)['log-opts']
+            == docker_verify_defaults.docker_daemon_config['log-opts']
+          - docker_verify_compose.stdout is match('^[0-9]+\.')
+          - "'molecule' in ansible_facts.getent_group.docker[2].split(',')"

@@ -1,0 +1,38 @@
+---
+
+- name: verify
+  hosts: molecule
+  gather_facts: false
+
+  tasks:
+
+    - name: verify | role defaults
+      ansible.builtin.include_vars:
+        file: '{{ lookup("env", "MOLECULE_PROJECT_DIRECTORY") }}/roles/prometheus/defaults/main.yml'
+        name: prometheus_verify_defaults
+
+    - name: verify | ready
+      ansible.builtin.uri:
+        url: http://127.0.0.1:{{ prometheus_verify_defaults.prometheus_service_config.listening_port }}/-/ready
+      register: prometheus_verify_ready
+      until: prometheus_verify_ready.status == 200
+      retries: 10
+      delay: 3
+
+    # scrape_interval is 1m, so the first scrape of every target can take that long
+    - name: verify | targets up
+      ansible.builtin.uri:
+        url: http://127.0.0.1:{{ prometheus_verify_defaults.prometheus_service_config.listening_port }}/api/v1/targets
+        return_content: true
+      register: prometheus_verify_targets
+      until: >-
+        prometheus_verify_targets.json.data.activeTargets | selectattr('health', 'equalto', 'up')
+        | map(attribute='labels.job') | unique | sort == ['alertmanager', 'node-exporter', 'prometheus']
+      retries: 20
+      delay: 6
+
+    - name: verify | container stable
+      ansible.builtin.include_tasks:
+        file: ../utils/tasks/container_stable.yml
+      vars:
+        molecule_verify_container: prometheus

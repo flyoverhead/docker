@@ -1,0 +1,42 @@
+---
+
+- name: verify
+  hosts: molecule
+  gather_facts: false
+  become: true
+
+  tasks:
+
+    - name: verify | role defaults
+      ansible.builtin.include_vars:
+        file: '{{ lookup("env", "MOLECULE_PROJECT_DIRECTORY") }}/roles/singbox/defaults/main.yml'
+        name: singbox_verify_defaults
+
+    - name: verify | config check
+      ansible.builtin.command:
+        cmd: docker exec sing-box sing-box check -c /etc/sing-box/config.json
+      changed_when: false
+
+    - name: verify | listening
+      ansible.builtin.wait_for:
+        port: '{{ singbox_verify_defaults.singbox_server_config.listening_port }}'
+        timeout: 30
+
+    - name: verify | client configs
+      ansible.builtin.find:
+        paths: '{{ singbox_clients_config.path }}'
+        patterns: '{{ inventory_hostname }}-*.json'
+      delegate_to: localhost
+      become: false
+      register: singbox_verify_clients
+
+    - name: verify | assert
+      ansible.builtin.assert:
+        that:
+          - singbox_verify_clients.matched == singbox_clients_config.clients | length
+
+    - name: verify | container stable
+      ansible.builtin.include_tasks:
+        file: ../utils/tasks/container_stable.yml
+      vars:
+        molecule_verify_container: sing-box

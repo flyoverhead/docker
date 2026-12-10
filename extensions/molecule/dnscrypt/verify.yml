@@ -1,0 +1,31 @@
+---
+
+- name: verify
+  hosts: molecule
+  gather_facts: false
+
+  tasks:
+
+    - name: verify | role defaults
+      ansible.builtin.include_vars:
+        file: '{{ lookup("env", "MOLECULE_PROJECT_DIRECTORY") }}/roles/dnscrypt/defaults/main.yml'
+        name: dnscrypt_verify_defaults
+
+    # Needs the public resolvers: dnscrypt-proxy only answers once a server responds
+    - name: verify | resolve a public name
+      ansible.builtin.script:
+        cmd: >-
+          ../utils/files/dns_query.py 127.0.0.1
+          {{ dnscrypt_verify_defaults.dnscrypt_service_config.listening_port }} example.com
+        executable: python3
+      register: dnscrypt_verify_query
+      changed_when: false
+      until: dnscrypt_verify_query.stdout is search('rcode=0 answers=[1-9]')
+      retries: 20
+      delay: 6
+
+    - name: verify | container stable
+      ansible.builtin.include_tasks:
+        file: ../utils/tasks/container_stable.yml
+      vars:
+        molecule_verify_container: dnscrypt

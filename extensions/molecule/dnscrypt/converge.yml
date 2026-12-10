@@ -1,0 +1,10 @@
+---
+
+# Service roles read docker_path and the other docker role defaults, so docker runs in the same play.
+- name: converge
+  hosts: molecule
+  gather_facts: true
+
+  roles:
+    - role: flyoverhead.docker.docker
+    - role: flyoverhead.docker.dnscrypt

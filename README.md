@@ -3,7 +3,7 @@
 [![Version](https://img.shields.io/badge/version-2.8.1-blue)](galaxy.yml)
 [![ansible-core](https://img.shields.io/badge/ansible--core-%E2%89%A52.16-black?logo=ansible&logoColor=white)](https://docs.ansible.com/ansible-core/devel/index.html)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-green)](https://www.gnu.org/licenses/gpl-3.0)
-[![Platform](https://img.shields.io/badge/platform-Debian%2012%20%7C%2013-A81D33?logo=debian&logoColor=white)](#-supported-os)
+[![Platform](https://img.shields.io/badge/platform-Debian%2012%20%7C%2013%20%7C%20Ubuntu%2024.04-A81D33?logo=debian&logoColor=white)](#-supported-os)
 [![Roles](https://img.shields.io/badge/roles-11-orange)](#-roles)
 
 Docker services deployment and configuration.
@@ -18,7 +18,7 @@ Docker services deployment and configuration.
 
 - `jmespath` on the controller (the VPN roles use the `json_query` filter)
 
-- Task `>=3.20`, Vagrant and a VMware Fusion provider, for the test harness only
+- Task `>=3.20` and Docker for the molecule tests
 
 The `docker` role installs `python3-requests` on every managed host, which the
 `community.docker` modules need there.
@@ -71,8 +71,12 @@ Run `flyoverhead.docker.docker` first, on every host. Every other role reads
 
 | OS | Status |
 | :--- | :--- |
-| Debian 12 "Bookworm" (AArch64, x86_64) | Tested |
-| Debian 13 "Trixie" | Supported, untested |
+| Debian 12 "Bookworm" (AArch64, x86_64) | Tested (molecule): `docker` |
+| Debian 13 "Trixie" (AArch64, x86_64) | Tested (molecule): every role |
+| Ubuntu 24.04 "Noble" (AArch64, x86_64) | Tested (molecule): `docker` |
+
+The service roles only need the engine, so their scenarios run on Debian 13
+alone. x86_64 runs in CI; AArch64 was run locally.
 
 Debian 11 "Bullseye" is no longer listed: nothing in the collection is
 bullseye-specific, but it is out of standard support and is not tested.
@@ -141,31 +145,35 @@ ansible-playbook -i inventory.yml playbook.yml --tags pihole.update
 
 ## 🧪 Testing
 
-The `tests` directory holds a Vagrant-based integration harness: one Debian 12
-box running the whole stack, with the image tags pinned in
-`tests/group_vars/all.yml`.
+Every role has a molecule scenario under `extensions/molecule/<role>/`, run in
+CI. Each run builds a systemd container from the official image, connects to it
+over SSH as a sudo user, and converges the `docker` role plus the role under
+test, so service containers run on a real Docker engine inside the test
+container. The sequence is converge, idempotence (any `changed` fails), verify;
+verify checks the service answers (metrics, readiness and health endpoints,
+DNS queries, config checks of the rendered sing-box and xray configs).
 
-Launch it from the root directory of the collection:
+`docker` runs on Debian 12, Debian 13 and Ubuntu 24.04; the service roles run
+on Debian 13, since the distribution only matters for the engine install.
 
 ```bash
-task deploy      # vagrant up + ansible-playbook
-task provision   # re-run the playbook against a running box
-task destroy     # tear the box down
+task molecule -- docker                       # all three distributions
+task molecule -- prometheus debian13          # one distribution
+task molecule -- pihole debian13 converge     # any molecule command
 ```
 
-After a successful deployment the services are reachable from the host machine
-on the forwarded ports declared in the `Vagrantfile`:
+`task molecule` runs molecule in a controller container on the test network,
+because Docker Desktop on macOS does not route to container IPs; it needs only
+Docker. On Linux, `MOLECULE_DISTRO=debian13 molecule test -s grafana` works
+directly after `pip install -r extensions/molecule/requirements.txt`,
+`ansible-galaxy collection install -r extensions/molecule/requirements.yml` and
+`ansible-galaxy collection install .`.
 
-| Service | Port |
-| :--- | :--- |
-| grafana | 3000 |
-| dnscrypt-proxy | 5353 |
-| torrserver | 8070 |
-| pihole web | 8080 |
-| prometheus | 9090 |
-| alertmanager | 9093 |
-| node-exporter | 9100 |
-| sing-box | 9443 |
+CI runs the scenarios whose role, or a role their `converge.yml` runs, changed
+in a pull request; push to `main`, the Monday schedule and a manual run test
+everything. Not covered: real VPN client traffic, TLS certificates (caddy gets
+`molecule.test`), Telegram notifications, and arm64 in CI (local runs on Apple
+Silicon cover it).
 
 Linting matches CI, via the pre-commit hooks in `.pre-commit-config.yaml`:
 

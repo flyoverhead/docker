@@ -1,0 +1,125 @@
+---
+
+molecule_network:
+  name: molecule
+  subnet: 172.30.99.0/24
+  ip_range: 172.30.99.0/25
+
+molecule_image: molecule-docker
+molecule_container: molecule-docker-{{ inventory_hostname }}
+molecule_ssh_key: molecule_ed25519
+
+# The image creates this user with passwordless sudo; create.yml installs the key.
+ansible_user: molecule
+ansible_ssh_private_key_file: ~/.ssh/{{ molecule_ssh_key }}
+ansible_ssh_common_args: -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+
+# The role's default receiver has an empty chat_id, which Alertmanager rejects at startup.
+alertmanager_receivers_config:
+  - name: telegram
+    telegram_configs:
+      - send_resolved: true
+        api_url: http://127.0.0.1:9/
+        bot_token: molecule-test-token
+        chat_id: 1
+        message: '{% raw %}{{ template "telegram.custom.message" . }}{% endraw %}'
+        parse_mode: Markdown
+
+# The role requires a domain; ACME for it fails, which leaves the listeners up.
+caddy_service_config:
+  domain: molecule.test
+  aliases: []
+  http_port: 80
+  https_port: 8443
+  https_bind: 127.0.0.1
+  site_title: molecule
+  site_src: ''
+  site_prune: false
+  headers: {}
+
+# The role default names a `local` DNS server and an `out-direct` outbound but
+# defines neither, so sing-box refuses to start.
+singbox_server_config:
+  name: '{{ inventory_hostname }}'
+  tag: proxy
+  listening_address: 0.0.0.0
+  listening_port: 443
+  public_address: '{{ ansible_host }}'
+  vless_address: npo.nl
+  vless_port: 443
+  dns_port: 53
+  flow: xtls-rprx-vision
+  dns:
+    servers:
+      - type: local
+        tag: local
+    rules: []
+  endpoints: []
+  outbounds:
+    - type: direct
+      tag: out-direct
+  route:
+    rules: []
+    rule_set: []
+    default_domain_resolver:
+      server: local
+    final: out-direct
+    auto_detect_interface: true
+  log:
+    level: error
+    output: box.log
+    timestamp: true
+
+# Client configs go to the scenario's ephemeral directory: under inventory/ they
+# would persist across runs and be parsed as inventory sources.
+singbox_clients_config:
+  path: '{{ lookup("env", "MOLECULE_EPHEMERAL_DIRECTORY") }}/clients'
+  clients:
+    - name: keenetic_router
+    - name: smartphone
+      platform: android
+    - name: iphone
+      platform: ios
+    - name: macbook
+      platform: macos
+  dns:
+    servers: []
+    rules: []
+    final: dns-direct
+    strategy: ipv4_only
+    independent_cache: true
+  inbounds: []
+  outbounds: []
+  endpoints: []
+  route:
+    rules: []
+    rule_set:
+      - tag: geosite-category-ads
+        type: remote
+        format: binary
+        url: https://raw.githubusercontent.com/sagernet/sing-geosite/rule-set/geosite-category-ads.srs
+        action: reject
+    default_domain_resolver:
+      server: dns-direct
+    auto_detect_interface: true
+  log:
+    level: error
+    timestamp: true
+  experimental:
+    cache_file:
+      enabled: true
+
+xray_clients_config:
+  path: '{{ lookup("env", "MOLECULE_EPHEMERAL_DIRECTORY") }}/clients'
+  clients:
+    - android
+    - iphone
+    - macbook
+  dns:
+    servers: []
+  inbounds: []
+  outbounds: []
+  routing:
+    rules: []
+  log:
+    loglevel: warning

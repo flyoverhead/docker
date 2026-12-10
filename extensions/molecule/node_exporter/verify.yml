@@ -1,0 +1,33 @@
+---
+
+- name: verify
+  hosts: molecule
+  gather_facts: false
+
+  tasks:
+
+    - name: verify | role defaults
+      ansible.builtin.include_vars:
+        file: '{{ lookup("env", "MOLECULE_PROJECT_DIRECTORY") }}/roles/node_exporter/defaults/main.yml'
+        name: node_exporter_verify_defaults
+
+    - name: verify | metrics
+      ansible.builtin.uri:
+        url: http://127.0.0.1:{{ node_exporter_verify_defaults.node_exporter_service_config.listening_port }}/metrics
+        return_content: true
+      register: node_exporter_verify_metrics
+      until: node_exporter_verify_metrics.status == 200
+      retries: 10
+      delay: 3
+
+    - name: verify | assert
+      ansible.builtin.assert:
+        that:
+          - node_exporter_verify_metrics.content is search('node_exporter_build_info\{[^}]*version="'
+            ~ node_exporter_verify_defaults.node_exporter_docker_config.tag | regex_replace('^v', '') ~ '"')
+
+    - name: verify | container stable
+      ansible.builtin.include_tasks:
+        file: ../utils/tasks/container_stable.yml
+      vars:
+        molecule_verify_container: node-exporter

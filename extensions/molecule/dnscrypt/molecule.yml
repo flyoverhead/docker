@@ -1,0 +1,11 @@
+---
+
+scenario:
+  name: dnscrypt
+  test_sequence:
+    - destroy
+    - create
+    - converge
+    - idempotence
+    - verify
+    - destroy

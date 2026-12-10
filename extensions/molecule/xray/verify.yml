@@ -1,0 +1,42 @@
+---
+
+- name: verify
+  hosts: molecule
+  gather_facts: false
+  become: true
+
+  tasks:
+
+    - name: verify | role defaults
+      ansible.builtin.include_vars:
+        file: '{{ lookup("env", "MOLECULE_PROJECT_DIRECTORY") }}/roles/xray/defaults/main.yml'
+        name: xray_verify_defaults
+
+    - name: verify | config check
+      ansible.builtin.command:
+        cmd: docker exec xray xray run -test -config /etc/xray/config.json
+      changed_when: false
+
+    - name: verify | listening
+      ansible.builtin.wait_for:
+        port: '{{ xray_verify_defaults.xray_server_config.listening_port }}'
+        timeout: 30
+
+    - name: verify | client configs
+      ansible.builtin.find:
+        paths: '{{ xray_clients_config.path }}'
+        patterns: '{{ inventory_hostname }}-*.json'
+      delegate_to: localhost
+      become: false
+      register: xray_verify_clients
+
+    - name: verify | assert
+      ansible.builtin.assert:
+        that:
+          - xray_verify_clients.matched == xray_clients_config.clients | length
+
+    - name: verify | container stable
+      ansible.builtin.include_tasks:
+        file: ../utils/tasks/container_stable.yml
+      vars:
+        molecule_verify_container: xray
