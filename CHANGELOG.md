@@ -2,6 +2,22 @@
 
 All notable changes to `flyoverhead.docker`.
 
+## 2026-12-10
+
+### Fixed
+
+- **alertmanager**: the service no longer crash-loops on its defaults. The
+  default `telegram` receiver carried empty credentials, which Alertmanager
+  rejects (`missing chat_id`). It now has no `telegram_configs`, so alerts go
+  nowhere until you configure one (README example). The receiver keeps its
+  name, so `alertmanager_route_config` needs no change.
+- **singbox**: the service no longer crash-loops on its defaults. The default
+  route named a `local` DNS server and an `out-direct` outbound that were not
+  defined. `singbox_server_config` now defines both.
+
+Inventories that override `alertmanager_receivers_config` or
+`singbox_server_config` replace these defaults whole and are not affected.
+
 ## 2026-12-09
 
 ### Added
