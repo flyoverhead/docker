@@ -19,6 +19,7 @@ RUN apt-get update \
        iproute2 \
        openssh-server \
        polkitd \
+       procps \
        python3 \
        sudo \
        systemd \

@@ -5,12 +5,26 @@
     - xray_tuning_config.enabled
   block:
 
+    - name: config | kernel parameters out of sysctl.conf
+      become: true
+      ansible.posix.sysctl:
+        name: '{{ item.key }}'
+        state: absent
+        sysctl_file: /etc/sysctl.conf
+        reload: false
+      loop: '{{ xray_tuning_config | dict2items }}'
+      loop_control:
+        label: '{{ item.key }}'
+      when:
+        - item.key not in ['enabled', 'system_limits']
+
     - name: config | kernel parameters
       become: true
       ansible.posix.sysctl:
         name: '{{ item.key }}'
         value: '{{ item.value }}'
         state: present
+        sysctl_file: '{{ xray_sysctl_file }}'
       loop: '{{ xray_tuning_config | dict2items }}'
       loop_control:
         label: '{{ item.key }} is set to {{ item.value }}'

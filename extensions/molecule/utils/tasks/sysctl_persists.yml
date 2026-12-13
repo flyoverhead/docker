@@ -1,0 +1,41 @@
+---
+
+- name: verify | drop the runtime value | {{ molecule_sysctl_key }}
+  become: true
+  ansible.builtin.command:
+    cmd: sysctl -w {{ molecule_sysctl_key }}={{ molecule_sysctl_reset }}
+  changed_when: false
+
+- name: verify | apply the persisted values as boot does | {{ molecule_sysctl_key }}
+  become: true
+  ansible.builtin.command:
+    cmd: /usr/lib/systemd/systemd-sysctl
+  changed_when: false
+
+- name: verify | read the live value | {{ molecule_sysctl_key }}
+  ansible.builtin.slurp:
+    src: /proc/sys/{{ molecule_sysctl_key | replace('.', '/') }}
+  register: molecule_sysctl_live
+
+- name: verify | read /etc/sysctl.conf | {{ molecule_sysctl_key }}
+  ansible.builtin.slurp:
+    src: /etc/sysctl.conf
+  register: molecule_sysctl_conf
+  failed_when: false
+
+- name: verify | value survives a reboot | {{ molecule_sysctl_key }}
+  ansible.builtin.assert:
+    that:
+      - molecule_sysctl_live.content | b64decode | trim == molecule_sysctl_value | string
+    fail_msg: >-
+      {{ molecule_sysctl_key }} is {{ molecule_sysctl_live.content | b64decode | trim }}
+      after systemd-sysctl, expected {{ molecule_sysctl_value }}
+
+- name: verify | key is not left in /etc/sysctl.conf | {{ molecule_sysctl_key }}
+  ansible.builtin.assert:
+    that:
+      - >-
+        molecule_sysctl_conf.content is not defined
+        or not (molecule_sysctl_conf.content | b64decode
+        | regex_search('(?m)^\s*' ~ (molecule_sysctl_key | regex_escape) ~ '\s*='))
+    fail_msg: '{{ molecule_sysctl_key }} is still set in /etc/sysctl.conf'

@@ -90,3 +90,13 @@ xray_clients_config:
     rules: []
   log:
     loglevel: warning
+
+singbox_tuning_config:
+  enabled: true
+  net.ipv4.tcp_keepalive_intvl: 30
+  system_limits: []
+
+xray_tuning_config:
+  enabled: true
+  net.ipv4.tcp_fin_timeout: 30
+  system_limits: []
