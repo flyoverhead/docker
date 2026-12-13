@@ -38,12 +38,22 @@
 - name: install | run handlers
   ansible.builtin.meta: flush_handlers
 
+- name: install | sysctl ipv6 support out of sysctl.conf
+  become: true
+  ansible.posix.sysctl:
+    name: '{{ item }}'
+    state: absent
+    sysctl_file: /etc/sysctl.conf
+    reload: false
+  loop: '{{ pihole_sysctl_config_ipv6 }}'
+
 - name: install | sysctl ipv6 support
   become: true
   ansible.posix.sysctl:
     name: '{{ item }}'
     value: '{{ 0 if pihole_service_config.ipv6_support else 1 }}'
     sysctl_set: true
+    sysctl_file: '{{ pihole_sysctl_file }}'
   loop: '{{ pihole_sysctl_config_ipv6 }}'
   loop_control:
     label: '{{ item }} value set to {{ 0 if pihole_service_config.ipv6_support else 1 }}'

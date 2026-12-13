@@ -14,7 +14,7 @@ configured client on the controller.
 | `xray_clients_config` | Clients configuration | Definition example in [defaults/main.yml](defaults/main.yml) |
 | `xray_client_inbounds` | Per-client `inbounds` override, keyed by client email | `Example below` |
 | `xray_client_routing` | Per-client `routing` override, keyed by client email | `Example below` |
-| `xray_tuning_config` | Server kernel optimization parameters | Definition example in [defaults/main.yml](defaults/main.yml) |
+| `xray_tuning_config` | Server kernel optimization parameters, written to `/etc/sysctl.d/99-flyoverhead-xray.conf` | Definition example in [defaults/main.yml](defaults/main.yml) |
 | `xray_force_update_secrets` | Force regeneration of server keys and client secrets | `false` |
 
 `xray_docker_config.network_mode` is deliberately `host` rather than

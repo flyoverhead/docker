@@ -40,3 +40,11 @@
         file: ../utils/tasks/container_stable.yml
       vars:
         molecule_verify_container: sing-box
+
+    - name: verify | kernel parameters persist
+      ansible.builtin.include_tasks:
+        file: ../utils/tasks/sysctl_persists.yml
+      vars:
+        molecule_sysctl_key: net.ipv4.tcp_keepalive_intvl
+        molecule_sysctl_value: 30
+        molecule_sysctl_reset: 74

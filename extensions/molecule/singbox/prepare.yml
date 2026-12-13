@@ -1,0 +1,19 @@
+---
+
+- name: prepare
+  hosts: molecule
+  gather_facts: false
+  become: true
+
+  tasks:
+
+    - name: prepare | stale keys in /etc/sysctl.conf
+      ansible.builtin.lineinfile:
+        path: /etc/sysctl.conf
+        line: '{{ item }}'
+        create: true
+        owner: root
+        group: root
+        mode: '0644'
+      loop:
+        - net.ipv4.tcp_keepalive_intvl=60

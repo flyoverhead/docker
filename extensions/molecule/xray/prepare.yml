@@ -1,0 +1,17 @@
+---
+
+- name: prepare
+  hosts: molecule
+  gather_facts: false
+  become: true
+
+  tasks:
+
+    - name: prepare | stale key in /etc/sysctl.conf
+      ansible.builtin.lineinfile:
+        path: /etc/sysctl.conf
+        line: net.ipv4.tcp_fin_timeout=60
+        create: true
+        owner: root
+        group: root
+        mode: '0644'

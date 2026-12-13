@@ -82,7 +82,8 @@ run, since only the count is compared -- not the contents.
 - `dnsmasq.service` stopped and masked, for the same reason. Skipped when not
   present.
 - IPv6 disabled or enabled via sysctl to match
-  `pihole_service_config.ipv6_support`.
+  `pihole_service_config.ipv6_support`, persisted in
+  `/etc/sysctl.d/99-flyoverhead-pihole.conf`.
 
 ## Facts set by this role
 

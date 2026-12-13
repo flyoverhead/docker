@@ -2,6 +2,23 @@
 
 All notable changes to `flyoverhead.docker`.
 
+## 2026-12-13
+
+### Fixed
+
+- **xray**, **singbox**, **pihole**: kernel parameters now survive a reboot on
+  Debian 13. The roles wrote them to `/etc/sysctl.conf`, which Debian 13 no
+  longer applies at boot, so every value reverted to the kernel default on the
+  next reboot until the role ran again. This included `net.mptcp.enabled: 0`,
+  the mitigation for the MPTCP listener bug (XTLS/Xray-core#7291). Each role now
+  writes `/etc/sysctl.d/99-flyoverhead-<role>.conf` and removes its own keys
+  from `/etc/sysctl.conf`; other keys there are kept, though the module
+  rewrites that file in its `key=value` form. — @flyoverhead
+
+  **Action:** none. The first run after upgrading reports `changed` for each
+  moved key, then `ok`. On a Debian 13 host that rebooted since its last run,
+  that first run also reapplies the values.
+
 ## 2.9.0 - 2026-12-10
 
 ### Added
