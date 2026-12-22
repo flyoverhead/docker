@@ -9,7 +9,8 @@ collection consumes. Run it before any other role of the collection.
 
 ## Requirements
 
-- Debian 12 "Bookworm" (tested) or Debian 13 "Trixie"
+- Debian 12 "Bookworm", Debian 13 "Trixie" or Ubuntu 24.04 "Noble", all tested
+  with molecule
 
 - `ansible.posix` and `community.docker` collections
 

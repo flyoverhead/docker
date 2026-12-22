@@ -112,7 +112,7 @@ the `docker` role for real once first.
 | `dnscrypt.detect` | Container and service state detection only |
 | `dnscrypt.install` | First deployment |
 | `dnscrypt.update` | Image tag change: pull and recreate |
-| `dnscrypt.config` | `dnscrypt-proxy.toml`, avahi masking and IPv6 sysctls |
+| `dnscrypt.config` | `dnscrypt-proxy.toml`, the blocklist and avahi masking |
 
 ## License
 
