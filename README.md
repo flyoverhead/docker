@@ -14,7 +14,8 @@ Docker services deployment and configuration.
 
 - `ansible-core >=2.16`
 
-- Collections: `ansible.posix`, `community.docker >=3.8.0`, `community.general`
+- Collections: `ansible.posix >=1.5.4`, `community.docker >=3.8.0`,
+  `community.general >=8.0.0`
 
 - `jmespath` on the controller (the VPN roles use the `json_query` filter)
 
@@ -109,7 +110,7 @@ image against the pinned tag, which a moving tag would defeat.
 ## 🏗 Role Structure
 
 <details>
-<summary><b>The five files every service role has</b> — and why an image change recreates rather than restarts</summary>
+<summary><b>The files a service role is made of</b> — and why an image change recreates rather than restarts</summary>
 
 Every service role follows the same shape:
 
@@ -118,7 +119,7 @@ Every service role follows the same shape:
 | `tasks/detect.yml` | Sets `<role>_container_exists` and `<role>_container_update` |
 | `tasks/install.yml` | Runs when the container does not exist |
 | `tasks/update.yml` | Runs when the pinned tag differs from the running image |
-| `tasks/config.yml` | Always runs; renders configuration and data volumes |
+| `tasks/config.yml` | Always runs; renders configuration and data volumes. `node_exporter` and `torrserver` have none |
 | `handlers/main.yml` | `start` / `restart` / `recreate container` |
 
 `restart container` maps to `docker compose restart`, which reloads
@@ -175,11 +176,11 @@ everything. Not covered: real VPN client traffic, TLS certificates (caddy gets
 `molecule.test`), Telegram notifications, and arm64 in CI (local runs on Apple
 Silicon cover it).
 
-Linting matches CI, via the pre-commit hooks in `.pre-commit-config.yaml`:
+Linting matches CI, with the configs in `.config/`:
 
 ```bash
 ansible-lint
-yamllint .
+yamllint -c .config/yamllint.yml .
 ```
 
 ## ⚠️ Gotchas
